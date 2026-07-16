@@ -1,28 +1,853 @@
-Je veux une application dans laquelle on verra une ligne du temps interactive en lien avec l'histoire Après la chute, la remontée de Humpty Dumpty. Je veux que ces différents moments de l'histoire soient présent Créer une affiche avec quatre grandes étapes.
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La ligne du temps - Humpty Dumpty</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@17/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-Moment de l’histoire
+    <script>
+        Babel.registerPreset('react-classic', {
+            presets: [
+                [Babel.availablePresets['react'], { runtime: 'classic' }]
+            ]
+        });
+    </script>
 
-Ce qui arrive
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0fdf4; 
+            background-image: radial-gradient(#dcfce7 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
 
-Avant la chute
+        .shake-animation {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
 
-Humpty Dumpty adorait se situer en haut du mur. Il le sait c'est un drôle d'endroit pour un oeuf, mais il aimait être près des oiseaux
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
 
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
 
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
 
-La chute
+        .pulse-border {
+            animation: pulseBorder 1.5s infinite;
+        }
 
-Le fait de tomber à fait de lui une vedette. Les gens parlent de la grande chute. 
+        @keyframes pulseBorder {
+            0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4); border-color: #818cf8; }
+            70% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); border-color: #4f46e5; }
+            100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); border-color: #818cf8; }
+        }
 
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
 
+    <div id="root" class="flex-1 flex flex-col w-full h-full"></div>
 
-Après la chute
+    <script type="text/babel" data-type="module" data-presets="react-classic">
 
-Les soldats du roi ont réussi à le rafistoler. À partir de ce jour il a eu une peur bleue des hauteurs. Il passait tous les jours devant le muret il songeais à nouveau à gravir de nouveau cette échelle pour être près des oiseaux. Il savait maintenant que les accidents pouvaient arriver. Il a finalement décidé d'observer les oiseaux d'en bas. Un jour, une idée à surgit. Fabriquer des avions, mais ce n'était pas si simple. Il a volé avec son avion, mais malheureusement, les accidents, ça arrive. Il a enfin décidé qu'il allait gravir le mur à nouveau. Il grimpait, il était nerveux, il regardait en bas. 
+        const { useState, useEffect } = React;
 
+        const TIMELINE_EVENTS = [
+            { id: "evt_avant_1", category: "avant", text: "Il adorait être en haut du mur." },
+            { id: "evt_avant_2", category: "avant", text: "Il aimait être près des oiseaux." },
+            { id: "evt_chute_1", category: "chute", text: "La chute a fait de lui une vedette." },
+            { id: "evt_apres_1", category: "apres", text: "Les soldats l'ont rafistolé." },
+            { id: "evt_apres_2", category: "apres", text: "Il a une peur bleue des hauteurs." },
+            { id: "evt_apres_3", category: "apres", text: "Il observe les oiseaux d'en bas." },
+            { id: "evt_apres_4", category: "apres", text: "Il a l'idée de fabriquer des avions." },
+            { id: "evt_trans_1", category: "transformation", text: "Il décide de gravir le mur à nouveau." },
+            { id: "evt_trans_2", category: "transformation", text: "Il grimpe malgré sa nervosité." },
+            { id: "evt_trans_3", category: "transformation", text: "Il n'a plus du tout peur !" }
+        ];
 
+        const CATEGORIES = [
+            { id: "avant", title: "Avant la chute", colSpan: "lg:col-span-1", color: "bg-blue-50 border-blue-400", titleBg: "bg-blue-600" },
+            { id: "chute", title: "La chute", colSpan: "lg:col-span-1", color: "bg-orange-50 border-orange-400", titleBg: "bg-orange-600" },
+            { id: "apres", title: "Après la chute", colSpan: "lg:col-span-2", color: "bg-amber-50 border-amber-400", titleBg: "bg-amber-600" },
+            { id: "transformation", title: "La transformation", colSpan: "lg:col-span-4", color: "bg-emerald-50 border-emerald-400", titleBg: "bg-emerald-600" }
+        ];
 
-La transformation
+        const QUIZ_QUESTIONS = [
+            {
+                question: "Arrêt 1 : Que faisait Humpty Dumpty avant son accident et qu'est-ce que cela nous apprend sur lui ?",
+                options: [
+                    "Il restait caché au sol car il était timide et fatigué.",
+                    "Il aimait être sur le mur pour observer la ville, il était heureux.",
+                    "Il construisait des murs pour se protéger des autres animaux."
+                ],
+                correctAnswer: 1,
+                feedback: "Exact ! Les informations explicites montrent qu'il aimait être sur le mur, observer la ville et qu'il était heureux."
+            },
+            {
+                question: "Arrêt 2 : Qu’est-ce qui change dans sa vie après la chute ?",
+                options: [
+                    "Il retourne sur le mur tous les jours comme avant.",
+                    "Il déménage dans une autre ville pour oublier la chute.",
+                    "Il a peur de tomber, évite le mur et change ses habitudes."
+                ],
+                correctAnswer: 2,
+                feedback: "Correct. Le traumatisme de la chute lui fait changer toutes ses habitudes et il évite les hauteurs par peur."
+            },
+            {
+                question: "Arrêt 3 : Quels indices montrent que Humpty Dumpty essaie de changer à la fin de l'histoire ?",
+                options: [
+                    "Il commence à faire des efforts et apprend quelque chose de nouveau.",
+                    "Il demande aux soldats du roi de le porter sur le mur.",
+                    "Il casse le mur pour ne plus jamais le voir."
+                ],
+                correctAnswer: 0,
+                feedback: "Bravo ! Ses actions prouvent qu'il ne se laisse pas abattre : il fait des efforts, fabrique des avions, et finit par affronter sa peur en remontant."
+            }
+        ];
 
-Il a grimper jusqu'à ne plus avoir peur. CE n'était plus l'oeuf qu'on allait se rappeler comme l'oeuf que la chute a rendu célèbre. Avec de la chance, il redeviendrait l'oeuf qui est remonté là-haut. 
+        const TRACE_PHRASES = [
+            { id: 1, pre: "Au début, Humpty Dumpty ", post: ".", correctId: "opt_a" },
+            { id: 2, pre: "Après son accident, il ", post: ".", correctId: "opt_b" },
+            { id: 3, pre: "Ensuite, il décide de ", post: ".", correctId: "opt_c" },
+            { id: 4, pre: "À la fin, il comprend que ", post: ".", correctId: "opt_d" }
+        ];
 
+        const TRACE_OPTIONS = [
+            { id: "opt_a", text: "aimait être sur le mur et observer la ville" },
+            { id: "opt_b", text: "évite le mur et a très peur de tomber" },
+            { id: "opt_c", text: "faire des efforts et d'apprendre de nouvelles choses" },
+            { id: "opt_d", text: "l'on peut vaincre ses peurs avec du courage" }
+        ];
+
+        const EMOTIONS_SIMPLES = [
+            { emoji: "😀", nom: "Euphorique", desc: "Après avoir surmonté sa peur." },
+            { emoji: "😊", nom: "Heureux", desc: "Lorsqu'il retrouve le plaisir de vivre." },
+            { emoji: "😌", nom: "Soulagé", desc: "Après une réussite ou une étape difficile." },
+            { emoji: "😍", nom: "Émerveillé", desc: "Devant une nouvelle découverte." },
+            { emoji: "💪", nom: "Fier", desc: "Lorsqu'il réussit à affronter son défi." },
+            { emoji: "🤞", nom: "Optimiste", desc: "Il croit qu'il pourra y arriver." },
+            { emoji: "😟", nom: "Inquiet", desc: "Avant de retourner près du mur." },
+            { emoji: "😨", nom: "Effrayé", desc: "Il pense à sa chute." },
+            { emoji: "😱", nom: "Terrifié", desc: "La peur devient très intense." },
+            { emoji: "😔", nom: "Triste", desc: "Il réalise tout ce qu'il ne fait plus." },
+            { emoji: "😞", nom: "Découragé", desc: "Il croit qu'il ne pourra jamais changer." },
+            { emoji: "😳", nom: "Honteux", desc: "Il n'aime pas montrer sa peur." },
+            { emoji: "😕", nom: "Confus", desc: "Il ne sait plus quoi faire." },
+            { emoji: "😠", nom: "Frustré", desc: "Sa peur l'empêche de vivre comme avant." },
+            { emoji: "🤔", nom: "Déterminé", desc: "Il décide d'affronter sa peur malgré tout." }
+        ];
+
+        const EMOTIONS_CONTRADICTOIRES = [
+            { emoji: "😨💪", nom: "Effrayé et courageux" },
+            { emoji: "😊😟", nom: "Heureux et inquiet" },
+            { emoji: "😄😬", nom: "Excité et nerveux" },
+            { emoji: "😌😴", nom: "Soulagé et fatigué" },
+            { emoji: "💪😲", nom: "Fier et surpris" },
+            { emoji: "🤔😬", nom: "Déterminé mais hésitant" },
+            { emoji: "🦸‍♂️😨", nom: "Confiant malgré la peur" }
+        ];
+
+        const IconCheck = () => (
+            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
+        );
+
+        const IconCross = () => (
+            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M6 18L18 6M6 6l12 12"></path></svg>
+        );
+
+        const IconIdea = () => (
+            <svg className="w-6 h-6 mr-2 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+        );
+
+        const ArrowRight = () => (
+            <svg className="w-12 h-12 text-slate-400 hidden lg:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+        );
+
+        const IconChart = () => (
+            <svg className="w-6 h-6 mr-2 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+        );
+
+        const TabDecouverte = () => {
+            const [availableEvents, setAvailableEvents] = useState([...TIMELINE_EVENTS].sort(() => Math.random() - 0.5));
+            const [placedEvents, setPlacedEvents] = useState({ avant: [], chute: [], apres: [], transformation: [] });
+            const [selectedEvent, setSelectedEvent] = useState(null);
+            const [errorZone, setErrorZone] = useState(null);
+
+            const handleEventSelect = (evt) => {
+                setSelectedEvent(selectedEvent?.id === evt.id ? null : evt);
+                setErrorZone(null);
+            };
+
+            const handleZoneClick = (categoryId) => {
+                if (!selectedEvent) return;
+
+                if (selectedEvent.category === categoryId) {
+                    setPlacedEvents(prev => ({ ...prev, [categoryId]: [...prev[categoryId], selectedEvent] }));
+                    setAvailableEvents(prev => prev.filter(e => e.id !== selectedEvent.id));
+                    setSelectedEvent(null);
+                    setErrorZone(null);
+                } else {
+                    setErrorZone(categoryId);
+                    setTimeout(() => setErrorZone(null), 800);
+                }
+            };
+
+            const resetActivity = () => {
+                setAvailableEvents([...TIMELINE_EVENTS].sort(() => Math.random() - 0.5));
+                setPlacedEvents({ avant: [], chute: [], apres: [], transformation: [] });
+                setSelectedEvent(null);
+                setErrorZone(null);
+            };
+
+            return (
+                <div className="flex flex-col h-full fade-in p-4 lg:p-8 max-w-7xl mx-auto w-full">
+                    
+                    <div className="bg-white rounded-2xl shadow-sm p-4 mb-6 border-l-8 border-indigo-500">
+                        <h2 className="text-2xl font-bold text-indigo-900 flex items-center">
+                            <IconIdea /> Reconstruis le rappel de l'histoire
+                        </h2>
+                        <p className="text-lg text-slate-600 mt-1">
+                            1. Touche une phrase dans la banque ci-dessous.<br/>
+                            2. Touche la zone clignotante correspondante dans la ligne du temps pour la placer.
+                        </p>
+                    </div>
+
+                    <div className="bg-indigo-50/50 p-4 rounded-2xl border-2 border-indigo-100 mb-8">
+                        <div className="flex flex-wrap gap-4 justify-center">
+                            {availableEvents.length === 0 ? (
+                                <div className="text-2xl text-green-600 font-bold p-4 w-full text-center fade-in">
+                                    🎉 Excellent ! Toutes les étiquettes sont placées.
+                                </div>
+                            ) : (
+                                availableEvents.map(evt => (
+                                    <button
+                                        key={evt.id}
+                                        onClick={() => handleEventSelect(evt)}
+                                        className={`p-3 rounded-xl shadow-md text-center text-lg font-bold transition-all duration-200 w-full md:w-[48%] lg:w-[31%] leading-snug
+                                            ${selectedEvent?.id === evt.id 
+                                                ? 'bg-indigo-600 text-white ring-4 ring-indigo-300 scale-[1.02] transform shadow-xl' 
+                                                : 'bg-white text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 border-2 border-transparent'
+                                            }`}
+                                    >
+                                        {evt.text}
+                                    </button>
+                                ))
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="relative w-full mt-4 mb-8 bg-white/40 p-4 md:p-8 rounded-3xl border-2 border-slate-200 shadow-sm">
+                        
+                        <div className="hidden lg:block absolute top-1/2 left-8 right-8 h-4 bg-slate-300 transform -translate-y-1/2 rounded-full z-0 shadow-inner"></div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6 relative min-h-[500px]">
+                            {CATEGORIES.map((cat, index) => {
+                                const isTop = index % 2 === 0;
+                                
+                                const boxContent = (
+                                    <div 
+                                        onClick={() => handleZoneClick(cat.id)}
+                                        className={`w-full flex flex-col rounded-3xl border-4 overflow-hidden transition-all duration-300 shadow-xl bg-white h-full min-h-[160px]
+                                            ${errorZone === cat.id ? 'border-red-500 bg-red-50 shake-animation' : 'border-slate-200'}
+                                            ${selectedEvent ? 'pulse-border cursor-pointer ring-4 ring-indigo-300 bg-indigo-50/40' : 'opacity-90 hover:opacity-100 hover:border-indigo-200'}
+                                        `}
+                                    >
+                                        <div className={`${cat.titleBg} text-white p-3 md:p-4 text-center font-bold text-xl shadow-sm uppercase tracking-wider`}>
+                                            {cat.title}
+                                        </div>
+                                        <div className="p-4 md:p-6 flex flex-col flex-1 items-center text-center gap-2">
+                                            {placedEvents[cat.id].length > 0 ? (
+                                                <div className="flex flex-col gap-2 w-full fade-in">
+                                                    {placedEvents[cat.id].map(evt => (
+                                                        <div key={evt.id} className="text-slate-800 font-bold text-lg bg-slate-50 p-3 rounded-xl border-2 border-slate-200 shadow-sm leading-snug">
+                                                            {evt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : null}
+                                            
+                                            {selectedEvent && (
+                                                <div className="flex-1 flex flex-col items-center justify-center text-slate-400 font-bold text-lg text-center gap-2 mt-2 w-full p-2 border-2 border-dashed border-indigo-200 rounded-xl bg-indigo-50/30">
+                                                    <span className="text-indigo-500 animate-bounce text-2xl">👇</span>
+                                                    Placer ici
+                                                </div>
+                                            )}
+
+                                            {!selectedEvent && placedEvents[cat.id].length === 0 && (
+                                                <div className="flex-1 flex flex-col items-center justify-center text-slate-400 font-bold text-xl text-center gap-3">
+                                                    Zone vide
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+
+                                return (
+                                    <div key={cat.id} className="relative z-10 flex flex-col h-full">
+                                        
+                                        <div className="hidden lg:flex flex-col h-full">
+                                            {isTop ? (
+                                                <>
+                                                    <div className="flex-1 flex flex-col justify-end pb-12 relative group h-full">
+                                                        {boxContent}
+                                                        <div className="absolute bottom-4 left-1/2 w-3 h-10 bg-slate-300 transform -translate-x-1/2 z-0 transition-colors group-hover:bg-indigo-300"></div>
+                                                        <div className="absolute -bottom-2 left-1/2 w-10 h-10 rounded-full border-4 border-white shadow-lg bg-indigo-500 transform -translate-x-1/2 z-20 transition-all group-hover:bg-indigo-600 group-hover:scale-110"></div>
+                                                    </div>
+                                                    <div className="flex-1"></div>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <div className="flex-1"></div>
+                                                    <div className="flex-1 flex flex-col justify-start pt-12 relative group h-full">
+                                                        <div className="absolute top-4 left-1/2 w-3 h-10 bg-slate-300 transform -translate-x-1/2 z-0 transition-colors group-hover:bg-indigo-300"></div>
+                                                        <div className="absolute -top-2 left-1/2 w-10 h-10 rounded-full border-4 border-white shadow-lg bg-indigo-500 transform -translate-x-1/2 z-20 transition-all group-hover:bg-indigo-600 group-hover:scale-110"></div>
+                                                        {boxContent}
+                                                    </div>
+                                                </>
+                                            )}
+                                        </div>
+                                        
+                                        <div className="flex lg:hidden mb-8 relative pl-10 group h-full">
+                                            <div className="absolute left-4 top-0 bottom-0 w-3 bg-slate-300 rounded-full transition-colors group-hover:bg-indigo-300"></div>
+                                            <div className="absolute left-0 top-1/2 w-10 h-10 rounded-full border-4 border-white shadow-lg bg-indigo-500 transform -translate-y-1/2 z-20 transition-all group-hover:bg-indigo-600 group-hover:scale-110"></div>
+                                            <div className="w-full pl-4">
+                                                {boxContent}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {availableEvents.length === 0 && (
+                        <div className="mt-10 text-center fade-in pb-8">
+                            <button 
+                                onClick={resetActivity}
+                                className="bg-slate-800 text-white px-8 py-4 rounded-full text-xl font-bold hover:bg-slate-700 shadow-lg transition-transform transform hover:scale-105"
+                            >
+                                Recommencer la ligne du temps
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const TabComprendre = () => {
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [isCorrect, setIsCorrect] = useState(null);
+            const [score, setScore] = useState(0);
+            const [isFinished, setIsFinished] = useState(false);
+
+            const question = QUIZ_QUESTIONS[currentIndex];
+
+            const handleAnswer = (index) => {
+                if (selectedAnswer !== null) return; 
+                setSelectedAnswer(index);
+                const correct = index === question.correctAnswer;
+                setIsCorrect(correct);
+                if (correct) setScore(prev => prev + 1);
+            };
+
+            const handleNext = () => {
+                if (currentIndex < QUIZ_QUESTIONS.length - 1) {
+                    setSelectedAnswer(null);
+                    setIsCorrect(null);
+                    setCurrentIndex(prev => prev + 1);
+                } else {
+                    setIsFinished(true);
+                }
+            };
+
+            const restartQuiz = () => {
+                setCurrentIndex(0);
+                setSelectedAnswer(null);
+                setIsCorrect(null);
+                setScore(0);
+                setIsFinished(false);
+            };
+
+            if (isFinished) {
+                return (
+                    <div className="flex flex-col items-center justify-center h-full fade-in p-6">
+                        <div className="bg-white p-12 rounded-3xl shadow-xl max-w-2xl w-full text-center border-t-8 border-indigo-500">
+                            <h2 className="text-4xl font-extrabold text-slate-800 mb-6">Arrêts de lecture terminés !</h2>
+                            <div className="text-9xl mb-6">
+                                {score === QUIZ_QUESTIONS.length ? "🏆" : score >= 2 ? "👍" : "💪"}
+                            </div>
+                            <p className="text-3xl font-bold text-indigo-600 mb-8">
+                                Ton score : {score} / {QUIZ_QUESTIONS.length}
+                            </p>
+                            <button onClick={restartQuiz} className="bg-indigo-600 text-white px-10 py-5 rounded-full text-2xl font-bold hover:bg-indigo-700 shadow-lg transition-transform transform hover:scale-105 w-full md:w-auto">
+                                Refaire l'activité
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="flex flex-col items-center py-8 px-4 max-w-4xl mx-auto w-full h-full fade-in">
+                    <div className="w-full mb-8">
+                        <div className="flex justify-between text-slate-500 font-bold mb-2 text-lg">
+                            <span>Question {currentIndex + 1} de {QUIZ_QUESTIONS.length}</span>
+                            <span>Score: {score}</span>
+                        </div>
+                        <div className="w-full bg-slate-200 rounded-full h-4">
+                            <div className="bg-indigo-500 h-4 rounded-full transition-all duration-500 ease-out" style={{ width: `${((currentIndex + 1) / QUIZ_QUESTIONS.length) * 100}%` }}></div>
+                        </div>
+                    </div>
+
+                    <div className="bg-white rounded-3xl shadow-xl p-8 md:p-12 w-full flex-1 flex flex-col">
+                        <h2 className="text-3xl md:text-4xl font-bold text-slate-800 mb-10 text-center leading-tight">
+                            {question.question}
+                        </h2>
+
+                        <div className="flex flex-col gap-4 flex-1 justify-center">
+                            {question.options.map((opt, index) => {
+                                let btnClass = "bg-slate-50 border-2 border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300";
+                                let icon = null;
+
+                                if (selectedAnswer !== null) {
+                                    if (index === question.correctAnswer) {
+                                        btnClass = "bg-green-500 border-green-600 text-white shadow-lg scale-[1.02] z-10";
+                                        icon = <IconCheck />;
+                                    } else if (index === selectedAnswer) {
+                                        btnClass = "bg-red-500 border-red-600 text-white shadow-lg shake-animation";
+                                        icon = <IconCross />;
+                                    } else {
+                                        btnClass = "bg-slate-100 border-slate-200 text-slate-400 opacity-50";
+                                    }
+                                }
+
+                                return (
+                                    <button key={index} disabled={selectedAnswer !== null} onClick={() => handleAnswer(index)} className={`relative p-6 rounded-2xl text-xl font-bold text-left transition-all duration-300 flex items-center justify-between ${btnClass}`}>
+                                        <span>{opt}</span>
+                                        {icon && <span className="ml-4 flex-shrink-0">{icon}</span>}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className="mt-8 min-h-[120px] flex flex-col items-center justify-center">
+                            {selectedAnswer !== null && (
+                                <div className={`w-full p-6 rounded-2xl mb-6 flex items-start fade-in ${isCorrect ? 'bg-green-100 text-green-900 border border-green-300' : 'bg-red-100 text-red-900 border border-red-300'}`}>
+                                    <div className="mr-4 mt-1 flex-shrink-0">
+                                        {isCorrect ? <IconCheck stroke="currentColor" className="w-8 h-8 text-green-700"/> : <IconCross stroke="currentColor" className="w-8 h-8 text-red-700"/>}
+                                    </div>
+                                    <p className="text-xl font-semibold">{question.feedback}</p>
+                                </div>
+                            )}
+
+                            {selectedAnswer !== null && (
+                                <button onClick={handleNext} className="bg-slate-800 text-white px-12 py-5 rounded-full text-2xl font-bold hover:bg-slate-700 shadow-xl transition-transform transform hover:scale-105 w-full md:w-auto fade-in">
+                                    {currentIndex === QUIZ_QUESTIONS.length - 1 ? "Voir mon résultat" : "Question suivante ➔"}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const TabTrace = () => {
+            const [answers, setAnswers] = useState({}); 
+            const [activeBlank, setActiveBlank] = useState(null); 
+            const [isVerified, setIsVerified] = useState(false);
+
+            const handleBlankClick = (phraseId) => {
+                if (!isVerified) setActiveBlank(phraseId === activeBlank ? null : phraseId);
+            };
+
+            const handleOptionClick = (option) => {
+                if (isVerified || !activeBlank) return;
+                setAnswers(prev => ({ ...prev, [activeBlank]: option.id }));
+                setActiveBlank(null); 
+            };
+
+            const resetTrace = () => {
+                setAnswers({});
+                setActiveBlank(null);
+                setIsVerified(false);
+            };
+
+            const availableOptions = TRACE_OPTIONS.filter(opt => !Object.values(answers).includes(opt.id));
+
+            return (
+                <div className="flex flex-col h-full fade-in p-4 sm:p-8 max-w-6xl mx-auto w-full">
+                    <div className="bg-white rounded-2xl shadow-md p-4 mb-6 border-l-8 border-teal-500">
+                        <h2 className="text-2xl font-bold text-teal-900 flex items-center mb-2">
+                            <IconIdea /> La trace temporaire : Le résumé
+                        </h2>
+                        <p className="text-lg text-slate-600">
+                            1. Clique sur une ligne en pointillé dans le texte à gauche.<br/>
+                            2. Clique sur la bonne fin de phrase dans la banque à droite pour la placer.
+                        </p>
+                    </div>
+
+                    <div className="flex flex-col lg:flex-row gap-8 flex-1">
+                        <div className="flex-1 bg-white p-8 rounded-3xl shadow-xl border-t-8 border-slate-800 flex flex-col justify-center">
+                            <h3 className="text-2xl font-extrabold text-slate-800 mb-8 border-b-2 border-slate-100 pb-4">La ligne du temps de Humpty Dumpty</h3>
+                            
+                            <div className="space-y-8">
+                                {TRACE_PHRASES.map(phrase => {
+                                    const selectedOptionId = answers[phrase.id];
+                                    const selectedOption = TRACE_OPTIONS.find(o => o.id === selectedOptionId);
+                                    
+                                    let blankStyle = "border-b-4 border-dashed border-slate-300 text-slate-400 bg-slate-50 hover:bg-slate-100";
+                                    let validationIcon = null;
+
+                                    if (activeBlank === phrase.id) {
+                                        blankStyle = "border-b-4 border-solid border-teal-500 bg-teal-50 shadow-inner ring-4 ring-teal-200 pulse-border";
+                                    } else if (selectedOption) {
+                                        if (isVerified) {
+                                            const isCorrect = selectedOptionId === phrase.correctId;
+                                            blankStyle = isCorrect ? "border-b-4 border-solid border-green-500 bg-green-100 text-green-900" : "border-b-4 border-solid border-red-500 bg-red-100 text-red-900";
+                                            validationIcon = isCorrect ? <span className="ml-2">✅</span> : <span className="ml-2">❌</span>;
+                                        } else {
+                                            blankStyle = "border-b-4 border-solid border-indigo-400 bg-indigo-50 text-indigo-900";
+                                        }
+                                    }
+
+                                    return (
+                                        <div key={phrase.id} className="text-xl md:text-2xl font-semibold text-slate-700 leading-loose flex flex-wrap items-center">
+                                            <span className="mr-3">{phrase.pre}</span>
+                                            <button 
+                                                onClick={() => handleBlankClick(phrase.id)}
+                                                className={`min-w-[200px] px-4 py-1 rounded-lg transition-all duration-200 cursor-pointer text-left inline-flex items-center ${blankStyle}`}
+                                                disabled={isVerified}
+                                            >
+                                                {selectedOption ? selectedOption.text : "sélectionner..."}
+                                                {validationIcon}
+                                            </button>
+                                            <span className="ml-1">{phrase.post}</span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="mt-12 text-center">
+                                {!isVerified ? (
+                                    <button 
+                                        onClick={() => setIsVerified(true)}
+                                        disabled={Object.keys(answers).length < TRACE_PHRASES.length}
+                                        className={`px-8 py-4 rounded-full text-xl font-bold shadow-lg transition-all transform ${Object.keys(answers).length < TRACE_PHRASES.length ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-teal-600 text-white hover:bg-teal-700 hover:scale-105'}`}
+                                    >
+                                        Vérifier mes réponses
+                                    </button>
+                                ) : (
+                                    <button onClick={resetTrace} className="bg-slate-800 text-white px-8 py-4 rounded-full text-xl font-bold hover:bg-slate-700 shadow-lg transition-transform transform hover:scale-105">
+                                        Recommencer l'activité
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="w-full lg:w-1/3 bg-slate-50 p-6 rounded-3xl shadow-inner border-2 border-slate-200">
+                            <h3 className="text-xl font-bold text-slate-700 mb-6 text-center">Banque de phrases</h3>
+                            <div className="flex flex-col gap-4">
+                                {availableOptions.length === 0 ? (
+                                    <div className="text-lg text-green-600 font-bold p-6 bg-green-50 rounded-xl border-2 border-green-200 text-center">
+                                        Toutes les phrases sont placées !
+                                    </div>
+                                ) : (
+                                    availableOptions.map(opt => (
+                                        <button
+                                            key={opt.id}
+                                            onClick={() => handleOptionClick(opt)}
+                                            disabled={isVerified || !activeBlank}
+                                            className={`p-4 rounded-xl shadow-md text-left text-lg font-semibold transition-all duration-200 
+                                                ${!activeBlank && !isVerified ? 'bg-white opacity-60 cursor-not-allowed border-2 border-transparent' : 'bg-white text-slate-700 hover:bg-teal-50 hover:border-teal-300 border-2 border-transparent hover:scale-[1.02] cursor-pointer'}`}
+                                        >
+                                            {opt.text}
+                                        </button>
+                                    ))
+                                )}
+                            </div>
+                            
+                            {!activeBlank && !isVerified && availableOptions.length > 0 && (
+                                <p className="text-center text-sm text-red-500 mt-6 font-bold animate-pulse">
+                                    👆 Touche d'abord une zone pointillée à gauche !
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const TabEmotions = () => {
+            const [points, setPoints] = useState([
+                { id: 0, y: 50, emotion: null }, // 50 = milieu (neutre)
+                { id: 1, y: 50, emotion: null },
+                { id: 2, y: 50, emotion: null },
+                { id: 3, y: 50, emotion: null }
+            ]);
+            const [selectingFor, setSelectingFor] = useState(null);
+
+            const chartHeight = 350; // Hauteur visuelle du graphique
+            const moments = ["Avant la chute", "La chute", "Après la chute", "Transformation"];
+
+            // Gestion du clic pour déplacer la ligne
+            const handleGraphClick = (e, index) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const yPos = e.clientY - rect.top;
+                
+                // On limite entre 10% et 90% pour ne pas sortir du cadre visuellement
+                const clampedY = Math.max(10, Math.min(chartHeight - 10, yPos));
+                const percentage = (clampedY / chartHeight) * 100;
+                
+                setPoints(prev => prev.map(p => p.id === index ? { ...p, y: percentage } : p));
+            };
+
+            const selectEmotion = (emo) => {
+                if (selectingFor !== null) {
+                    setPoints(prev => prev.map(p => p.id === selectingFor ? { ...p, emotion: emo } : p));
+                    setSelectingFor(null);
+                }
+            };
+
+            return (
+                <div className="flex flex-col h-full fade-in p-4 sm:p-8 max-w-7xl mx-auto w-full relative">
+                    <div className="bg-white rounded-2xl shadow-md p-4 mb-6 border-l-8 border-rose-500">
+                        <h2 className="text-2xl font-bold text-rose-900 flex items-center mb-2">
+                            <IconChart /> L'électrocardiogramme des émotions
+                        </h2>
+                        <p className="text-lg text-slate-600">
+                            1. <strong>Touche le graphique</strong> (dans chaque colonne) pour monter ou descendre la ligne selon le niveau de bonheur de Humpty Dumpty.<br/>
+                            2. <strong>Ajoute une étiquette</strong> en bas pour préciser l'émotion exacte qu'il ressent.
+                        </p>
+                    </div>
+
+                    {/* Lexique de référence */}
+                    <div className="bg-slate-800 text-white p-4 rounded-2xl shadow-lg mb-8">
+                        <h3 className="text-xl font-bold mb-4 text-rose-300">Lexique des émotions (Rappel)</h3>
+                        <div className="flex flex-col xl:flex-row gap-6">
+                            <div className="flex-1">
+                                <div className="flex flex-wrap gap-2">
+                                    {EMOTIONS_SIMPLES.map((emo, i) => (
+                                        <div key={i} className="bg-slate-700 hover:bg-slate-600 cursor-help px-3 py-1.5 rounded-lg text-sm border border-slate-600 transition-colors group relative">
+                                            <span className="text-xl mr-1">{emo.emoji}</span> {emo.nom}
+                                            {/* Tooltip au survol */}
+                                            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-48 bg-black text-white text-xs rounded p-2 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 shadow-xl">
+                                                {emo.desc}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="xl:w-1/3">
+                                <div className="flex flex-wrap gap-2">
+                                    {EMOTIONS_CONTRADICTOIRES.map((emo, i) => (
+                                        <div key={i} className="bg-rose-900/40 px-3 py-1.5 rounded-lg text-sm border border-rose-700/50">
+                                            <span className="text-xl mr-1">{emo.emoji}</span> {emo.nom}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Zone du graphique interactif */}
+                    <div className="bg-white p-4 md:p-8 rounded-3xl shadow-xl border-2 border-slate-200 relative mb-8">
+                        {/* Étiquettes de l'Axe Y */}
+                        <div className="absolute left-2 md:left-6 top-8 bottom-36 flex flex-col justify-between text-xs md:text-sm font-bold text-slate-400 py-4 pointer-events-none">
+                            <span className="text-green-500 bg-green-50 px-2 py-1 rounded">Positif +</span>
+                            <span className="text-slate-400 bg-slate-50 px-2 py-1 rounded">Neutre</span>
+                            <span className="text-red-500 bg-red-50 px-2 py-1 rounded">Négatif -</span>
+                        </div>
+
+                        {/* Le graphique */}
+                        <div className="ml-10 md:ml-20 relative" style={{ height: `${chartHeight}px` }}>
+                            {/* Lignes de fond horizontales */}
+                            <div className="absolute w-full top-[15%] h-[1px] bg-green-100 border-t-2 border-dashed border-green-200"></div>
+                            <div className="absolute w-full top-1/2 h-[2px] bg-slate-300"></div>
+                            <div className="absolute w-full top-[85%] h-[1px] bg-red-100 border-t-2 border-dashed border-red-200"></div>
+
+                            {/* Ligne brisée (SVG Path) */}
+                            <svg className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-visible z-10">
+                                <path 
+                                    d={`M ${12.5}%,${points[0].y}% L ${37.5}%,${points[1].y}% L ${62.5}%,${points[2].y}% L ${87.5}%,${points[3].y}%`} 
+                                    className="stroke-rose-500 stroke-[6px] fill-none transition-all duration-300 ease-out" 
+                                    strokeLinecap="round" strokeLinejoin="round"
+                                />
+                            </svg>
+
+                            {/* Colonnes interactives (pour cliquer et déplacer) */}
+                            <div className="absolute top-0 left-0 w-full h-full flex z-20">
+                                {moments.map((moment, index) => (
+                                    <div 
+                                        key={index} 
+                                        className="flex-1 h-full relative cursor-pointer group"
+                                        onClick={(e) => handleGraphClick(e, index)}
+                                    >
+                                        {/* Indicateur de survol */}
+                                        <div className="absolute inset-x-2 h-full bg-slate-100/50 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                        
+                                        {/* Ligne pointillée verticale */}
+                                        <div className="absolute left-1/2 top-0 bottom-0 w-[2px] bg-slate-200 transform -translate-x-1/2 border-l border-dashed"></div>
+                                        
+                                        {/* Le point (Nœud) */}
+                                        <div 
+                                            className="absolute left-1/2 w-8 h-8 md:w-12 md:h-12 bg-white border-4 border-rose-500 rounded-full transform -translate-x-1/2 -translate-y-1/2 transition-all duration-300 ease-out shadow-lg group-hover:scale-125 group-hover:border-rose-600 flex items-center justify-center"
+                                            style={{ top: `${points[index].y}%` }}
+                                        >
+                                            <div className="w-3 h-3 md:w-4 md:h-4 bg-rose-500 rounded-full"></div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Axe X et Boutons pour choisir l'émotion */}
+                        <div className="ml-10 md:ml-20 mt-8 flex border-t-4 border-slate-800 pt-6">
+                            {moments.map((moment, index) => (
+                                <div key={index} className="flex-1 flex flex-col items-center text-center px-1 md:px-2">
+                                    <div className="font-extrabold text-slate-800 text-xs md:text-lg mb-4 uppercase tracking-wide h-10 md:h-auto">
+                                        {moment}
+                                    </div>
+                                    
+                                    {points[index].emotion ? (
+                                        <button 
+                                            onClick={() => setSelectingFor(index)}
+                                            className="flex flex-col items-center p-2 md:p-3 bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 hover:border-rose-400 rounded-xl transition-transform transform hover:scale-105 w-full shadow-sm"
+                                        >
+                                            <span className="text-3xl md:text-5xl mb-1">{points[index].emotion.emoji}</span>
+                                            <span className="text-[10px] md:text-sm font-bold text-rose-900 leading-tight">{points[index].emotion.nom}</span>
+                                        </button>
+                                    ) : (
+                                        <button 
+                                            onClick={() => setSelectingFor(index)}
+                                            className="flex flex-col items-center justify-center p-2 md:p-4 border-2 border-dashed border-slate-300 rounded-xl text-slate-400 hover:text-rose-500 hover:border-rose-400 hover:bg-rose-50 transition-colors w-full min-h-[70px] md:min-h-[100px]"
+                                        >
+                                            <span className="text-2xl md:text-3xl mb-1">+</span>
+                                            <span className="text-[10px] md:text-xs font-bold uppercase">Émotion</span>
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Fenêtre pop-up (Modal) pour choisir l'émotion */}
+                    {selectingFor !== null && (
+                        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in" onClick={() => setSelectingFor(null)}>
+                            <div className="bg-white rounded-3xl shadow-2xl p-6 md:p-8 max-w-5xl w-full max-h-[95vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+                                <div className="flex justify-between items-center mb-6 sticky top-0 bg-white pb-4 border-b z-10">
+                                    <h3 className="text-2xl md:text-3xl font-extrabold text-slate-800">
+                                        Quelle émotion associer à "{moments[selectingFor]}" ?
+                                    </h3>
+                                    <button onClick={() => setSelectingFor(null)} className="text-slate-400 hover:text-rose-600 text-5xl font-light">&times;</button>
+                                </div>
+
+                                <div className="space-y-8">
+                                    <div>
+                                        <h4 className="text-xl font-bold text-slate-800 mb-4 bg-slate-100 p-3 rounded-lg">Émotions simples</h4>
+                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+                                            {EMOTIONS_SIMPLES.map((emo, i) => (
+                                                <button 
+                                                    key={i}
+                                                    onClick={() => selectEmotion(emo)}
+                                                    className="flex flex-col items-center text-center p-3 md:p-4 bg-white hover:bg-rose-50 border-2 border-slate-200 hover:border-rose-400 rounded-2xl transition-all hover:-translate-y-1 shadow-sm hover:shadow-md"
+                                                >
+                                                    <span className="text-4xl md:text-5xl mb-2">{emo.emoji}</span>
+                                                    <span className="font-bold text-slate-700 mb-1">{emo.nom}</span>
+                                                    <span className="text-[10px] md:text-xs text-slate-500 leading-tight">{emo.desc}</span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <h4 className="text-xl font-bold text-purple-900 mb-4 bg-purple-100 p-3 rounded-lg">Émotions contradictoires</h4>
+                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+                                            {EMOTIONS_CONTRADICTOIRES.map((emo, i) => (
+                                                <button 
+                                                    key={i}
+                                                    onClick={() => selectEmotion(emo)}
+                                                    className="flex flex-col items-center justify-center text-center p-3 md:p-4 bg-purple-50 hover:bg-purple-100 border-2 border-purple-200 hover:border-purple-400 rounded-2xl transition-all hover:-translate-y-1 shadow-sm hover:shadow-md"
+                                                >
+                                                    <span className="text-4xl md:text-5xl mb-2">{emo.emoji}</span>
+                                                    <span className="font-bold text-purple-900 text-sm md:text-base">{emo.nom}</span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('decouverte');
+
+            return (
+                <div className="h-full flex flex-col">
+                    <header className="bg-white shadow-sm border-b border-slate-200 z-10 sticky top-0">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex flex-col xl:flex-row justify-between items-center py-4 gap-4">
+                                <h1 className="text-2xl lg:text-3xl font-extrabold text-slate-800 flex items-center gap-3">
+                                    <span className="text-4xl">🥚</span> Après la chute...
+                                </h1>
+                                
+                                {}
+                                <nav className="flex flex-wrap justify-center gap-2 bg-slate-100 p-2 rounded-2xl w-full xl:w-auto">
+                                    <button onClick={() => setActiveTab('decouverte')} className={`px-3 lg:px-5 py-2 lg:py-3 rounded-xl text-sm lg:text-md font-bold transition-colors ${activeTab === 'decouverte' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-200'}`}>
+                                        1. Ligne du temps
+                                    </button>
+                                    <button onClick={() => setActiveTab('comprendre')} className={`px-3 lg:px-5 py-2 lg:py-3 rounded-xl text-sm lg:text-md font-bold transition-colors ${activeTab === 'comprendre' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-200'}`}>
+                                        2. Arrêts de lecture
+                                    </button>
+                                    <button onClick={() => setActiveTab('trace')} className={`px-3 lg:px-5 py-2 lg:py-3 rounded-xl text-sm lg:text-md font-bold transition-colors ${activeTab === 'trace' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-600 hover:text-teal-600 hover:bg-slate-200'}`}>
+                                        3. Le résumé
+                                    </button>
+                                    <button onClick={() => setActiveTab('emotions')} className={`px-3 lg:px-5 py-2 lg:py-3 rounded-xl text-sm lg:text-md font-bold transition-colors ${activeTab === 'emotions' ? 'bg-rose-600 text-white shadow-md' : 'text-slate-600 hover:text-rose-600 hover:bg-slate-200'}`}>
+                                        4. Émotions
+                                    </button>
+                                </nav>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main className="flex-1 overflow-y-auto bg-[#f0fdf4]">
+                        {activeTab === 'decouverte' && <TabDecouverte />}
+                        {activeTab === 'comprendre' && <TabComprendre />}
+                        {activeTab === 'trace' && <TabTrace />}
+                        {activeTab === 'emotions' && <TabEmotions />}
+                    </main>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+
+    </script>
+</body>
+</html>
